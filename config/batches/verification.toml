@@ -1,9 +1,0 @@
-max_parallel = 2
-
-[[jobs]]
-config_path = "../../test/fixtures/config/2d_small.toml"
-tumour_id = 101
-
-[[jobs]]
-config_path = "../../test/fixtures/config/3d_small.toml"
-tumour_id = 201
