@@ -1,0 +1,15 @@
+dimension = 3
+division_count = 1023
+end_population = 400
+event_count = 623
+lattice_sha256 = "D3E25AAC6C9C457B5E5C503DC9638D4C874F330B99245AFFDEA3588833EDCDE5"
+mt_fitness = 0.0
+mutant_count = 1
+mutant_ids_sha256 = "71615A12369075A02026C3342FAD0BE2F199E70918BDDE3FB9EB3442751E4F33"
+occupied_count = 400
+population = 400
+primary_count = 399
+push_radius = 5
+realized_fmut = 0.0025
+seed = "20260826"
+status = "complete"

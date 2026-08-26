@@ -1,0 +1,40 @@
+[simulation]
+dimension = 3
+end_population = 3000
+birth_rate = 1.0
+death_rate = 0.0
+push_radius = 5
+mutant_start_population = 3001
+mutation_rate = 10.0
+mt_fitness = 0.5
+target_fmut = 0.0
+fmut_tolerance = 0.01
+trigger_mode = "final"
+cross_min_fraction = 0.0
+initial_lattice_side = 20
+max_events = 300000
+master_seed = 20260826
+rng_policy = "split"
+
+[sampling]
+methods = ["random", "grid", "margin"]
+sample_shape = [3, 3, 3]
+random_sample_count = 5
+grid_line_counts = [2, 3]
+minimum_occupancy = 0.50
+max_attempts = 10000
+mutation_filter = "none"
+distance_bin_width = 5.0
+
+[output]
+root = "results/verification_3d"
+save_pairs = true
+save_summary = true
+save_state = true
+make_plots = true
+overwrite = false
+
+[plotting]
+formats = ["pdf", "png"]
+dpi = 600
+show_sampling = false

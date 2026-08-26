@@ -1,0 +1,15 @@
+dimension = 2
+division_count = 1057
+end_population = 400
+event_count = 700
+lattice_sha256 = "3A8285CF03E139F9D8C712E5A97B643C15659115099E6B5CE349A01AA3D4CE0A"
+mt_fitness = 0.5
+mutant_count = 12
+mutant_ids_sha256 = "B2180000C97FD6021D1556F886375D785F3DFA25676E1094261359A4A901B467"
+occupied_count = 400
+population = 400
+primary_count = 388
+push_radius = 5
+realized_fmut = 0.03
+seed = "20260826"
+status = "rejected_fraction"

@@ -1,0 +1,11 @@
+dimension = 2
+empty_union_ji = true
+empty_union_value = "missing"
+lineage_ids = [9, 4]
+nearest_candidates = 1
+nearest_coordinate = [9, 10]
+nearest_distance2 = 25
+push_path = [[7, 7], [8, 8], [8, 9], [9, 10]]
+seed = "20260826"
+weighted_ji = 0.5
+weighted_ji_empty_union = false

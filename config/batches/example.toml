@@ -1,0 +1,9 @@
+max_parallel = 4
+
+[[jobs]]
+config_path = "../presets/2d.toml"
+tumour_id = 1
+
+[[jobs]]
+config_path = "../presets/2d.toml"
+tumour_id = 2

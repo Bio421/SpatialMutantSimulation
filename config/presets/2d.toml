@@ -1,0 +1,40 @@
+[simulation]
+dimension = 2
+end_population = 100000
+birth_rate = 1.0
+death_rate = 0.2
+push_radius = 1
+mutant_start_population = 100
+mutation_rate = 10.0
+mt_fitness = 0.5
+target_fmut = 0.5
+fmut_tolerance = 0.03
+trigger_mode = "final"
+cross_min_fraction = 0.33
+initial_lattice_side = 20
+max_events = 1000000
+master_seed = 20260826
+rng_policy = "split"
+
+[sampling]
+methods = ["random", "grid", "margin"]
+sample_shape = [10, 10]
+random_sample_count = 100
+grid_line_counts = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+minimum_occupancy = 0.90
+max_attempts = 20000
+mutation_filter = "none"
+distance_bin_width = 5.0
+
+[output]
+root = "results/2d"
+save_pairs = true
+save_summary = true
+save_state = true
+make_plots = true
+overwrite = false
+
+[plotting]
+formats = ["pdf", "png"]
+dpi = 600
+show_sampling = true
