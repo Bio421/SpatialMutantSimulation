@@ -5,6 +5,23 @@ simulation from a TOML configuration file.
 
 中文说明：[README.zh-CN.md](README.zh-CN.md)
 
+## Example simulation results
+
+Two-dimensional tumour: `N=100000`, `p=1`, target `f_mut=0.70`, realized
+`f_mut=0.70182`, seed `20260836`. WT is blue and MT is red.
+
+<p align="center">
+  <img src="docs/images/standard_result_2d_N100000_fmut0p7.png" width="58%" alt="Two-dimensional simulated tumour with 100000 cells">
+</p>
+
+Three-dimensional tumour: `N=300000`, `p=1`, target `f_mut=0.70`, realized
+`f_mut=0.67808`, seed `149868097`. WT is blue and MT is red; panels A-C show
+the same solid-voxel tumour from three viewing angles.
+
+<p align="center">
+  <img src="docs/images/standard_result_3d_N300000_fmut0p7.png" width="100%" alt="Three-dimensional simulated tumour with 300000 cells">
+</p>
+
 ## 1. Install
 
 Install Julia 1.12.6 with Juliaup. From the repository root, install and

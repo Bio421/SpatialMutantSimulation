@@ -4,6 +4,23 @@
 
 English documentation: [README.md](README.md)
 
+## 模拟结果示例
+
+二维肿瘤：`N=100000`、`p=1`、目标 `f_mut=0.70`、实际
+`f_mut=0.70182`、随机种子 `20260836`。WT 为蓝色，MT 为红色。
+
+<p align="center">
+  <img src="docs/images/standard_result_2d_N100000_fmut0p7.png" width="58%" alt="包含 100000 个细胞的二维模拟肿瘤">
+</p>
+
+三维肿瘤：`N=300000`、`p=1`、目标 `f_mut=0.70`、实际
+`f_mut=0.67808`、随机种子 `149868097`。WT 为蓝色，MT 为红色；A-C
+为同一个 solid-voxel 肿瘤的三个观察角度。
+
+<p align="center">
+  <img src="docs/images/standard_result_3d_N300000_fmut0p7.png" width="100%" alt="包含 300000 个细胞的三维模拟肿瘤">
+</p>
+
 ## 1. 安装
 
 通过 Juliaup 安装 Julia 1.12.6。在项目根目录安装并预编译依赖：
