@@ -2,6 +2,9 @@
 
 本项目使用 TOML 配置文件运行一个独立的二维或三维空间肿瘤模拟。
 
+以下完整操作流程以使用 zsh 或 bash 的 macOS 为主。Windows 仅提供
+Julia 的安装方法。
+
 English documentation: [README.md](README.md)
 
 ## 模拟结果示例
@@ -23,17 +26,47 @@ English documentation: [README.md](README.md)
 
 ## 1. 安装
 
-通过 Juliaup 安装 Julia 1.12.6。在项目根目录安装并预编译依赖：
+### macOS
 
-```powershell
-julia +1.12.6 --project=. -e "using Pkg; Pkg.instantiate(); Pkg.precompile()"
+安装 Juliaup：
+
+```bash
+curl -fsSL https://install.julialang.org | sh
 ```
 
-在 PowerShell 中进行无界面绘图时设置：
+关闭并重新打开“终端”，然后安装 Julia 1.12.6：
+
+```bash
+juliaup add 1.12.6
+juliaup default 1.12.6
+julia +1.12.6 --version
+```
+
+克隆仓库并进入项目根目录：
+
+```bash
+git clone https://github.com/Bio421/SpatialMutantSimulation.git
+cd SpatialMutantSimulation
+```
+
+安装并预编译依赖，然后为当前终端会话启用无界面绘图：
+
+```bash
+julia +1.12.6 --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'
+export GKSwstype=100
+```
+
+### 仅安装 Windows 版本
+
+使用 `winget` 从 Microsoft Store 安装 Juliaup，然后安装 Julia 1.12.6：
 
 ```powershell
-$env:GKSwstype = "100"
+winget install --name Julia --id 9NJNWW8PVKMN -e -s msstore
+juliaup add 1.12.6
+juliaup default 1.12.6
 ```
+
+README 后续命令均使用 macOS shell 语法。
 
 ## 2. 运行一个肿瘤
 
@@ -44,21 +77,26 @@ $env:GKSwstype = "100"
 
 只检查配置而不启动模拟：
 
-```powershell
-julia +1.12.6 --project=. bin/run_simulation.jl --config config/presets/2d.toml --tumour-id 1 --validate-only
-julia +1.12.6 --project=. bin/run_simulation.jl --config config/presets/3d.toml --tumour-id 1 --validate-only
+```bash
+julia +1.12.6 --project=. bin/run_simulation.jl \
+  --config config/presets/2d.toml --tumour-id 1 --validate-only
+julia +1.12.6 --project=. bin/run_simulation.jl \
+  --config config/presets/3d.toml --tumour-id 1 --validate-only
 ```
 
 删除 `--validate-only` 即运行一个肿瘤：
 
-```powershell
-julia +1.12.6 --project=. bin/run_simulation.jl --config config/presets/3d.toml --tumour-id 1
+```bash
+julia +1.12.6 --project=. bin/run_simulation.jl \
+  --config config/presets/3d.toml --tumour-id 1
 ```
 
 也可以临时指定输出根目录：
 
-```powershell
-julia +1.12.6 --project=. bin/run_simulation.jl --config config/presets/3d.toml --tumour-id 1 --output-root results/my_run
+```bash
+julia +1.12.6 --project=. bin/run_simulation.jl \
+  --config config/presets/3d.toml --tumour-id 1 \
+  --output-root results/my_run
 ```
 
 每个独立肿瘤应使用不同的正整数 `--tumour-id`。只有确定要替换该肿瘤的已有输出时才
@@ -101,9 +139,13 @@ julia +1.12.6 --project=. bin/run_simulation.jl --config config/presets/3d.toml 
 
 不要直接修改项目提供的预设。先复制最接近的配置，再修改副本：
 
-```powershell
-Copy-Item config/presets/3d.toml config/my_3d.toml
+```bash
+cp config/presets/3d.toml config/my_3d.toml
+vim config/my_3d.toml
 ```
+
+在 Vim 中按 `i` 进入编辑模式；修改完成后按 `Esc`，输入 `:wq` 并按
+Enter 保存退出。输入 `:q!` 可不保存退出。
 
 常用 TOML 参数如下：
 
@@ -153,9 +195,11 @@ root = "results/3d_p5_fmut035"
 
 复制所得配置中的其他必填参数应继续保留。修改后先检查，再运行：
 
-```powershell
-julia +1.12.6 --project=. bin/run_simulation.jl --config config/my_3d.toml --tumour-id 1 --validate-only
-julia +1.12.6 --project=. bin/run_simulation.jl --config config/my_3d.toml --tumour-id 1
+```bash
+julia +1.12.6 --project=. bin/run_simulation.jl \
+  --config config/my_3d.toml --tumour-id 1 --validate-only
+julia +1.12.6 --project=. bin/run_simulation.jl \
+  --config config/my_3d.toml --tumour-id 1
 ```
 
 所有参数、合法范围和默认值见 [docs/PARAMETERS.md](docs/PARAMETERS.md)。
@@ -178,22 +222,29 @@ tumour_id = 2
 
 先检查批处理，再正式运行：
 
-```powershell
-julia +1.12.6 --project=. bin/run_batch.jl --batch-config config/batches/my_batch.toml --validate-only
-julia +1.12.6 --project=. bin/run_batch.jl --batch-config config/batches/my_batch.toml --output-root results/batch --max-parallel 4
+```bash
+julia +1.12.6 --project=. bin/run_batch.jl \
+  --batch-config config/batches/my_batch.toml --validate-only
+julia +1.12.6 --project=. bin/run_batch.jl \
+  --batch-config config/batches/my_batch.toml \
+  --output-root results/batch --max-parallel 4
 ```
 
 ## 6. 测试代码
 
 运行全部测试：
 
-```powershell
-julia +1.12.6 --project=. -e "using Pkg; Pkg.test()"
+```bash
+julia +1.12.6 --project=. -e 'using Pkg; Pkg.test()'
 ```
 
 运行小规模二维和三维端到端测试：
 
-```powershell
-julia +1.12.6 --project=. bin/run_simulation.jl --config test/fixtures/config/2d_small.toml --tumour-id 1 --output-root tmp/smoke_2d --overwrite
-julia +1.12.6 --project=. bin/run_simulation.jl --config test/fixtures/config/3d_small.toml --tumour-id 1 --output-root tmp/smoke_3d --overwrite
+```bash
+julia +1.12.6 --project=. bin/run_simulation.jl \
+  --config test/fixtures/config/2d_small.toml --tumour-id 1 \
+  --output-root tmp/smoke_2d --overwrite
+julia +1.12.6 --project=. bin/run_simulation.jl \
+  --config test/fixtures/config/3d_small.toml --tumour-id 1 \
+  --output-root tmp/smoke_3d --overwrite
 ```

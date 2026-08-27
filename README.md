@@ -3,6 +3,9 @@
 Julia code for running one independent two- or three-dimensional spatial tumour
 simulation from a TOML configuration file.
 
+The complete workflow below is written for macOS with zsh or bash. Windows is
+covered only for Julia installation.
+
 中文说明：[README.zh-CN.md](README.zh-CN.md)
 
 ## Example simulation results
@@ -24,18 +27,49 @@ the same solid-voxel tumour from three viewing angles.
 
 ## 1. Install
 
-Install Julia 1.12.6 with Juliaup. From the repository root, install and
-precompile the project dependencies:
+### macOS
 
-```powershell
-julia +1.12.6 --project=. -e "using Pkg; Pkg.instantiate(); Pkg.precompile()"
+Install Juliaup:
+
+```bash
+curl -fsSL https://install.julialang.org | sh
 ```
 
-For headless plotting in PowerShell:
+Close and reopen Terminal, then install Julia 1.12.6:
+
+```bash
+juliaup add 1.12.6
+juliaup default 1.12.6
+julia +1.12.6 --version
+```
+
+Clone the repository and enter its root directory:
+
+```bash
+git clone https://github.com/Bio421/SpatialMutantSimulation.git
+cd SpatialMutantSimulation
+```
+
+Install and precompile the dependencies, then select headless plotting for the
+current Terminal session:
+
+```bash
+julia +1.12.6 --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'
+export GKSwstype=100
+```
+
+### Windows installation only
+
+Install Juliaup from the Microsoft Store with `winget`, then install Julia
+1.12.6:
 
 ```powershell
-$env:GKSwstype = "100"
+winget install --name Julia --id 9NJNWW8PVKMN -e -s msstore
+juliaup add 1.12.6
+juliaup default 1.12.6
 ```
+
+The remaining commands in this README use macOS shell syntax.
 
 ## 2. Run one tumour
 
@@ -46,21 +80,26 @@ The supplied presets are:
 
 Validate a configuration without starting a simulation:
 
-```powershell
-julia +1.12.6 --project=. bin/run_simulation.jl --config config/presets/2d.toml --tumour-id 1 --validate-only
-julia +1.12.6 --project=. bin/run_simulation.jl --config config/presets/3d.toml --tumour-id 1 --validate-only
+```bash
+julia +1.12.6 --project=. bin/run_simulation.jl \
+  --config config/presets/2d.toml --tumour-id 1 --validate-only
+julia +1.12.6 --project=. bin/run_simulation.jl \
+  --config config/presets/3d.toml --tumour-id 1 --validate-only
 ```
 
 Remove `--validate-only` to run exactly one tumour:
 
-```powershell
-julia +1.12.6 --project=. bin/run_simulation.jl --config config/presets/3d.toml --tumour-id 1
+```bash
+julia +1.12.6 --project=. bin/run_simulation.jl \
+  --config config/presets/3d.toml --tumour-id 1
 ```
 
 Use a different output root when needed:
 
-```powershell
-julia +1.12.6 --project=. bin/run_simulation.jl --config config/presets/3d.toml --tumour-id 1 --output-root results/my_run
+```bash
+julia +1.12.6 --project=. bin/run_simulation.jl \
+  --config config/presets/3d.toml --tumour-id 1 \
+  --output-root results/my_run
 ```
 
 Each independent tumour must have a unique positive `--tumour-id`. Add
@@ -105,9 +144,13 @@ and one child-process log per job under `logs/`.
 Do not edit the supplied presets directly. Copy the closest preset and edit the
 copy:
 
-```powershell
-Copy-Item config/presets/3d.toml config/my_3d.toml
+```bash
+cp config/presets/3d.toml config/my_3d.toml
+vim config/my_3d.toml
 ```
+
+In Vim, press `i` to edit, press `Esc`, type `:wq`, and press Enter to save and
+quit. Use `:q!` to quit without saving.
 
 The commonly changed TOML keys are:
 
@@ -157,9 +200,11 @@ root = "results/3d_p5_fmut035"
 
 Keep the other required keys from the copied preset. Then validate and run it:
 
-```powershell
-julia +1.12.6 --project=. bin/run_simulation.jl --config config/my_3d.toml --tumour-id 1 --validate-only
-julia +1.12.6 --project=. bin/run_simulation.jl --config config/my_3d.toml --tumour-id 1
+```bash
+julia +1.12.6 --project=. bin/run_simulation.jl \
+  --config config/my_3d.toml --tumour-id 1 --validate-only
+julia +1.12.6 --project=. bin/run_simulation.jl \
+  --config config/my_3d.toml --tumour-id 1
 ```
 
 All keys, ranges, and defaults are listed in
@@ -183,22 +228,29 @@ tumour_id = 2
 
 Validate the batch, then run it:
 
-```powershell
-julia +1.12.6 --project=. bin/run_batch.jl --batch-config config/batches/my_batch.toml --validate-only
-julia +1.12.6 --project=. bin/run_batch.jl --batch-config config/batches/my_batch.toml --output-root results/batch --max-parallel 4
+```bash
+julia +1.12.6 --project=. bin/run_batch.jl \
+  --batch-config config/batches/my_batch.toml --validate-only
+julia +1.12.6 --project=. bin/run_batch.jl \
+  --batch-config config/batches/my_batch.toml \
+  --output-root results/batch --max-parallel 4
 ```
 
 ## 6. Test the code
 
 Run the complete test suite:
 
-```powershell
-julia +1.12.6 --project=. -e "using Pkg; Pkg.test()"
+```bash
+julia +1.12.6 --project=. -e 'using Pkg; Pkg.test()'
 ```
 
 Run small end-to-end 2D and 3D checks:
 
-```powershell
-julia +1.12.6 --project=. bin/run_simulation.jl --config test/fixtures/config/2d_small.toml --tumour-id 1 --output-root tmp/smoke_2d --overwrite
-julia +1.12.6 --project=. bin/run_simulation.jl --config test/fixtures/config/3d_small.toml --tumour-id 1 --output-root tmp/smoke_3d --overwrite
+```bash
+julia +1.12.6 --project=. bin/run_simulation.jl \
+  --config test/fixtures/config/2d_small.toml --tumour-id 1 \
+  --output-root tmp/smoke_2d --overwrite
+julia +1.12.6 --project=. bin/run_simulation.jl \
+  --config test/fixtures/config/3d_small.toml --tumour-id 1 \
+  --output-root tmp/smoke_3d --overwrite
 ```
