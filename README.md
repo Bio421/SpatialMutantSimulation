@@ -1,14 +1,24 @@
 # SpatialTumorGrowth
 
-Julia code for running one independent two- or three-dimensional spatial tumour
-simulation from a TOML configuration file.
-
-The complete workflow below is written for macOS with zsh or bash. Windows is
-covered only for Julia installation.
+SpatialTumorGrowth is a Julia package and command-line workflow for simulating
+two- and three-dimensional spatial tumour growth. Simulations are configured
+with TOML files and can include random, grid, and margin sampling for analysing
+spatial mutation similarity.
 
 中文说明：[README.zh-CN.md](README.zh-CN.md)
 
-## Example simulation results
+## Features
+
+- Two- and three-dimensional lattice-based tumour growth with WT and MT cells.
+- Reproducible independent simulations with explicit random seeds.
+- Random, grid, and margin sampling in a common workflow.
+- Raw Euclidean sample distances and mutation-burden-weighted Jaccard indices.
+- Structured CSV, JLD2, TOML, PDF, PNG, and SVG output.
+- Parallel batch execution for independent tumours.
+
+Each invocation of `bin/run_simulation.jl` produces one independent tumour.
+
+## Example results
 
 Two-dimensional tumour: `N=100000`, `p=1`, target `f_mut=0.70`, realized
 `f_mut=0.70182`, seed `20260836`. WT is blue and MT is red.
@@ -25,76 +35,80 @@ the same solid-voxel tumour from three viewing angles.
   <img src="docs/images/standard_result_3d_N300000_fmut0p7.png" width="100%" alt="Three-dimensional simulated tumour with 300000 cells">
 </p>
 
-## 1. Install
+## Requirements
 
-### macOS
+- Julia 1.12 (Julia 1.12.6 is recommended)
+- Git
 
-Install Juliaup:
+### Install Julia on macOS
+
+Install Juliaup and Julia 1.12.6:
 
 ```bash
 curl -fsSL https://install.julialang.org | sh
-```
-
-Close and reopen Terminal, then install Julia 1.12.6:
-
-```bash
 juliaup add 1.12.6
 juliaup default 1.12.6
 julia +1.12.6 --version
 ```
 
-Clone the repository and enter its root directory:
+Restart the terminal if `juliaup` is not available immediately after
+installation.
 
-```bash
-git clone https://github.com/Bio421/SpatialMutantSimulation.git
-cd SpatialMutantSimulation
-```
+### Install Julia on Windows
 
-Install and precompile the dependencies, then select headless plotting for the
-current Terminal session:
-
-```bash
-julia +1.12.6 --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'
-export GKSwstype=100
-```
-
-### Windows installation only
-
-Install Juliaup from the Microsoft Store with `winget`, then install Julia
-1.12.6:
+Install Juliaup from the Microsoft Store, then install Julia 1.12.6:
 
 ```powershell
 winget install --name Julia --id 9NJNWW8PVKMN -e -s msstore
 juliaup add 1.12.6
 juliaup default 1.12.6
+julia +1.12.6 --version
 ```
 
-The remaining commands in this README use macOS shell syntax.
+## Quick start
 
-## 2. Run one tumour
-
-The supplied presets are:
-
-- `config/presets/2d.toml`: 2D, `N=100000`, 100 random samples.
-- `config/presets/3d.toml`: 3D, `N=300000`, 300 random samples.
-
-Validate a configuration without starting a simulation:
+Clone the repository and install the project dependencies:
 
 ```bash
-julia +1.12.6 --project=. bin/run_simulation.jl \
-  --config config/presets/2d.toml --tumour-id 1 --validate-only
+git clone https://github.com/Bio421/SpatialMutantSimulation.git
+cd SpatialMutantSimulation
+julia +1.12.6 --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'
+```
+
+For headless plotting, set the GR backend before running a simulation:
+
+```bash
+export GKSwstype=100
+```
+
+The repository provides two standard presets:
+
+| Preset | Dimension | Final population | Random samples | Sampling methods |
+|---|---:|---:|---:|---|
+| `config/presets/2d.toml` | 2D | 100,000 | 100 | random, grid, margin |
+| `config/presets/3d.toml` | 3D | 300,000 | 300 | random, grid, margin |
+
+Validate a preset before starting the simulation:
+
+```bash
 julia +1.12.6 --project=. bin/run_simulation.jl \
   --config config/presets/3d.toml --tumour-id 1 --validate-only
 ```
 
-Remove `--validate-only` to run exactly one tumour:
+`--validate-only` reads the TOML file, checks its values, and prints the run
+settings without growing a tumour or writing simulation results.
+
+Run one three-dimensional tumour:
 
 ```bash
 julia +1.12.6 --project=. bin/run_simulation.jl \
   --config config/presets/3d.toml --tumour-id 1
 ```
 
-Use a different output root when needed:
+Use `config/presets/2d.toml` in the same command to run the two-dimensional
+preset. Each independent tumour must use a unique positive `--tumour-id`.
+
+An output directory can be selected from the command line:
 
 ```bash
 julia +1.12.6 --project=. bin/run_simulation.jl \
@@ -102,84 +116,45 @@ julia +1.12.6 --project=. bin/run_simulation.jl \
   --output-root results/my_run
 ```
 
-Each independent tumour must have a unique positive `--tumour-id`. Add
-`--overwrite` only when intentionally replacing that tumour's existing output.
+Add `--overwrite` only when an existing output directory for the same tumour
+should be replaced.
 
-## 3. Find the output files
+## Configuration
 
-Outputs are written below `[output].root`, or below the directory passed with
-`--output-root`. One tumour uses this directory structure:
-
-```text
-<output-root>/
-└── dimension_3d/
-    └── p_5/
-        └── fmut_0.35/
-            └── tumour_0001/
-```
-
-The tumour directory can contain:
-
-| File | Contents |
-|---|---|
-| `run_metadata.toml` | Run status, parameters, seeds, and generated figure names |
-| `tumour_summary.csv` | One-row tumour-level summary |
-| `tumour_state.jld2` | Saved lattice and lineage state when `save_state=true` |
-| `random_samples.csv.gz` | Random sample locations and sample statistics |
-| `grid_samples.csv.gz` | Grid sample locations and sample statistics |
-| `margin_samples.csv.gz` | Margin sample locations and sample statistics |
-| `random_pairs.csv.gz` | Random-sample pair distances and JI values |
-| `grid_pairs.csv.gz` | Grid-sample pair distances and JI values |
-| `margin_pairs.csv.gz` | Margin-sample pair distances and JI values |
-| `sampling_summary.csv` | Distance-bin summary when `save_summary=true` |
-| `tumour.pdf`, `tumour.png` | Tumour figures when `make_plots=true` |
-
-Only enabled sampling methods produce sample and pair files. Extinct, rejected,
-or failed tumours retain metadata and the tumour summary but do not produce
-sampling files or figures. A batch output root also contains `batch_status.csv`
-and one child-process log per job under `logs/`.
-
-## 4. Set parameters
-
-Do not edit the supplied presets directly. Copy the closest preset and edit the
-copy:
+Create a configuration from the closest preset and edit the copy:
 
 ```bash
 cp config/presets/3d.toml config/my_3d.toml
 vim config/my_3d.toml
 ```
 
-In Vim, press `i` to edit, press `Esc`, type `:wq`, and press Enter to save and
-quit. Use `:q!` to quit without saving.
+In Vim, press `i` to edit. Press `Esc`, enter `:wq`, and press Enter to save and
+quit. Enter `:q!` to quit without saving.
 
-The commonly changed TOML keys are:
+Frequently used settings are listed below:
 
-| Section | Key | Meaning |
+| Section | Key | Description |
 |---|---|---|
-| `simulation` | `dimension` | `2` or `3` |
+| `simulation` | `dimension` | Spatial dimension: `2` or `3` |
 | `simulation` | `end_population` | Final living-cell count `N` |
 | `simulation` | `push_radius` | Euclidean pushing/search distance `p` |
 | `simulation` | `mutant_start_population` | Population `n1` at which MT is introduced |
 | `simulation` | `mt_fitness` | Additive MT birth-rate advantage |
-| `simulation` | `target_fmut` | Requested terminal MT fraction, from `0.0` to `1.0` |
-| `simulation` | `fmut_tolerance` | Allowed half-width around `target_fmut` |
+| `simulation` | `target_fmut` | Requested terminal MT fraction |
+| `simulation` | `fmut_tolerance` | Accepted half-width around `target_fmut` |
 | `simulation` | `master_seed` | Root seed for reproducible independent runs |
-| `sampling` | `methods` | Any unique subset of `random`, `grid`, `margin` |
-| `sampling` | `sample_shape` | Sample dimensions; two values for 2D, three for 3D |
+| `sampling` | `methods` | Unique subset of `random`, `grid`, and `margin` |
+| `sampling` | `sample_shape` | Sample dimensions: two values in 2D, three in 3D |
 | `sampling` | `random_sample_count` | Number of requested random samples `Q` |
-| `sampling` | `grid_line_counts` | Spatial levels used by grid and margin sampling |
-| `sampling` | `minimum_occupancy` | Minimum occupied fraction of an accepted sample |
-| `sampling` | `max_attempts` | Maximum placement attempts |
-| `sampling` | `mutation_filter` | `"none"` keeps all mutations; a value in `[0,1]` applies a within-sample frequency threshold |
-| `sampling` | `distance_bin_width` | Raw Euclidean-distance bin width |
-| `output` | `root` | Output root directory |
-| `output` | `make_plots` | `true` or `false` |
-| `output` | `overwrite` | Allow replacement of the same tumour directory |
-| `plotting` | `formats` | Any unique subset of `"pdf"`, `"png"`, `"svg"` |
-| `plotting` | `dpi` | Raster output resolution |
+| `sampling` | `minimum_occupancy` | Minimum occupied fraction for an accepted sample |
+| `sampling` | `mutation_filter` | `"none"` retains all mutations; a number applies a frequency threshold |
+| `sampling` | `distance_bin_width` | Bin width for raw Euclidean distances |
+| `output` | `root` | Default output root |
+| `output` | `make_plots` | Enable or disable tumour figures |
+| `plotting` | `formats` | Output formats selected from PDF, PNG, and SVG |
 
-For example, after copying `3d.toml`, set `p=5`, target `f_mut=0.35`,
-`N=300000`, `n1=100`, and 300 random samples by changing these existing lines:
+For example, the following values define a 3D run with `N=300000`, `p=5`,
+`n1=100`, target `f_mut=0.35`, and 300 random samples:
 
 ```toml
 [simulation]
@@ -198,7 +173,11 @@ mutation_filter = "none"
 root = "results/3d_p5_fmut035"
 ```
 
-Keep the other required keys from the copied preset. Then validate and run it:
+Keep the other required keys from the copied preset. `target_fmut` is an
+acceptance criterion, not a forced outcome: a terminal MT fraction outside
+`target_fmut ± fmut_tolerance` is recorded as `rejected_fraction`.
+
+Validate and run the new configuration:
 
 ```bash
 julia +1.12.6 --project=. bin/run_simulation.jl \
@@ -207,12 +186,54 @@ julia +1.12.6 --project=. bin/run_simulation.jl \
   --config config/my_3d.toml --tumour-id 1
 ```
 
-All keys, ranges, and defaults are listed in
-[docs/PARAMETERS.md](docs/PARAMETERS.md).
+See [docs/PARAMETERS.md](docs/PARAMETERS.md) for every setting, its accepted
+range, and the preset defaults.
 
-## 5. Run independent tumours in parallel
+## Output files
 
-Create a batch TOML file. Every `[[jobs]]` entry runs one independent tumour:
+Results are written below `[output].root`, or below the path supplied with
+`--output-root`. A single tumour uses the following directory layout:
+
+```text
+<output-root>/
+└── dimension_3d/
+    └── p_5/
+        └── fmut_0.35/
+            └── tumour_0001/
+```
+
+| File | Description |
+|---|---|
+| `run_metadata.toml` | Run status, parameters, seeds, metric definitions, and figure names |
+| `tumour_summary.csv` | One-row summary of population, MT fraction, iterations, and status |
+| `tumour_state.jld2` | Lattice and lineage state when `save_state=true` |
+| `<method>_samples.csv.gz` | Sample IDs, centres, occupancy, MT fraction, mutation IDs, and sampling seed |
+| `<method>_pairs.csv.gz` | Sample-pair coordinates, raw Euclidean distance, Jaccard index, MT fractions, and sampling seed |
+| `sampling_summary.csv` | Pair counts and Jaccard-index statistics by distance bin |
+| `tumour.pdf`, `tumour.png`, `tumour.svg` | Tumour figures in the configured formats |
+
+`<method>` is `random`, `grid`, or `margin`. Only enabled methods produce their
+corresponding sample and pair files. A true zero Jaccard index is stored as
+`0.0`; only an empty mutation union is stored as missing.
+
+Every run ends with one of four statuses:
+
+| Status | Meaning |
+|---|---|
+| `complete` | The final population and requested MT-fraction interval were reached |
+| `rejected_fraction` | Growth finished, but the realized MT fraction was outside the accepted interval |
+| `extinct` | The living-cell population reached zero |
+| `simulation_failed` | The configured simulation limit was reached before completion |
+
+All statuses retain `run_metadata.toml` and `tumour_summary.csv`. Sampling files
+and figures are produced only for `complete` runs. See
+[docs/OUTPUT_FORMAT.md](docs/OUTPUT_FORMAT.md) for the complete schemas and
+metric definitions.
+
+## Batch execution
+
+A batch configuration runs multiple independent tumours. Each `[[jobs]]`
+entry selects a configuration and a unique tumour ID:
 
 ```toml
 max_parallel = 4
@@ -226,7 +247,7 @@ config_path = "../my_3d.toml"
 tumour_id = 2
 ```
 
-Validate the batch, then run it:
+Save the file as `config/batches/my_batch.toml`, then validate and run it:
 
 ```bash
 julia +1.12.6 --project=. bin/run_batch.jl \
@@ -236,7 +257,10 @@ julia +1.12.6 --project=. bin/run_batch.jl \
   --output-root results/batch --max-parallel 4
 ```
 
-## 6. Test the code
+The batch runner writes `batch_status.csv` and one child-process log per job
+under `logs/`. It records each terminal status and does not retry a tumour.
+
+## Tests
 
 Run the complete test suite:
 
@@ -244,7 +268,7 @@ Run the complete test suite:
 julia +1.12.6 --project=. -e 'using Pkg; Pkg.test()'
 ```
 
-Run small end-to-end 2D and 3D checks:
+Small end-to-end checks are available for both dimensions:
 
 ```bash
 julia +1.12.6 --project=. bin/run_simulation.jl \
@@ -254,3 +278,8 @@ julia +1.12.6 --project=. bin/run_simulation.jl \
   --config test/fixtures/config/3d_small.toml --tumour-id 1 \
   --output-root tmp/smoke_3d --overwrite
 ```
+
+## Citation and license
+
+Citation metadata are provided in [CITATION.cff](CITATION.cff). This project is
+released under the [MIT License](LICENSE).

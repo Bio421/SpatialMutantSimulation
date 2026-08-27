@@ -1,11 +1,21 @@
 # SpatialTumorGrowth
 
-本项目使用 TOML 配置文件运行一个独立的二维或三维空间肿瘤模拟。
-
-以下完整操作流程以使用 zsh 或 bash 的 macOS 为主。Windows 仅提供
-Julia 的安装方法。
+SpatialTumorGrowth 是一个用于二维和三维空间肿瘤生长模拟的 Julia
+软件包及命令行工作流。模拟参数由 TOML 文件统一管理，并可对生成的肿瘤执行随机、
+网格和边缘采样，用于分析突变信息的空间相似性。
 
 English documentation: [README.md](README.md)
+
+## 主要功能
+
+- 模拟包含 WT 与 MT 细胞的二维和三维晶格肿瘤生长。
+- 使用明确的随机种子生成可重复的独立模拟。
+- 在同一套流程中支持 random、grid 和 margin 三种采样方法。
+- 计算样本间的原始欧氏距离和突变负荷加权 Jaccard index。
+- 输出结构化的 CSV、JLD2、TOML、PDF、PNG 和 SVG 文件。
+- 并行批量运行多个独立肿瘤。
+
+每次调用 `bin/run_simulation.jl` 只生成一个独立肿瘤。
 
 ## 模拟结果示例
 
@@ -24,74 +34,79 @@ English documentation: [README.md](README.md)
   <img src="docs/images/standard_result_3d_N300000_fmut0p7.png" width="100%" alt="包含 300000 个细胞的三维模拟肿瘤">
 </p>
 
-## 1. 安装
+## 环境要求
 
-### macOS
+- Julia 1.12（推荐 Julia 1.12.6）
+- Git
 
-安装 Juliaup：
+### 在 macOS 安装 Julia
+
+安装 Juliaup 和 Julia 1.12.6：
 
 ```bash
 curl -fsSL https://install.julialang.org | sh
-```
-
-关闭并重新打开“终端”，然后安装 Julia 1.12.6：
-
-```bash
 juliaup add 1.12.6
 juliaup default 1.12.6
 julia +1.12.6 --version
 ```
 
-克隆仓库并进入项目根目录：
+如果安装后暂时无法使用 `juliaup`，请重新启动终端。
 
-```bash
-git clone https://github.com/Bio421/SpatialMutantSimulation.git
-cd SpatialMutantSimulation
-```
+### 在 Windows 安装 Julia
 
-安装并预编译依赖，然后为当前终端会话启用无界面绘图：
-
-```bash
-julia +1.12.6 --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'
-export GKSwstype=100
-```
-
-### 仅安装 Windows 版本
-
-使用 `winget` 从 Microsoft Store 安装 Juliaup，然后安装 Julia 1.12.6：
+通过 Microsoft Store 安装 Juliaup，然后安装 Julia 1.12.6：
 
 ```powershell
 winget install --name Julia --id 9NJNWW8PVKMN -e -s msstore
 juliaup add 1.12.6
 juliaup default 1.12.6
+julia +1.12.6 --version
 ```
 
-README 后续命令均使用 macOS shell 语法。
+## 快速开始
 
-## 2. 运行一个肿瘤
-
-项目提供两个预设配置：
-
-- `config/presets/2d.toml`：二维，`N=100000`，随机采样 100 个。
-- `config/presets/3d.toml`：三维，`N=300000`，随机采样 300 个。
-
-只检查配置而不启动模拟：
+克隆仓库并安装项目依赖：
 
 ```bash
-julia +1.12.6 --project=. bin/run_simulation.jl \
-  --config config/presets/2d.toml --tumour-id 1 --validate-only
+git clone https://github.com/Bio421/SpatialMutantSimulation.git
+cd SpatialMutantSimulation
+julia +1.12.6 --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'
+```
+
+在无图形界面的环境中运行时，先设置 GR 绘图后端：
+
+```bash
+export GKSwstype=100
+```
+
+仓库提供两个标准预设：
+
+| 预设 | 维度 | 最终细胞数 | 随机采样数 | 采样方法 |
+|---|---:|---:|---:|---|
+| `config/presets/2d.toml` | 二维 | 100,000 | 100 | random、grid、margin |
+| `config/presets/3d.toml` | 三维 | 300,000 | 300 | random、grid、margin |
+
+正式模拟前可以先验证预设：
+
+```bash
 julia +1.12.6 --project=. bin/run_simulation.jl \
   --config config/presets/3d.toml --tumour-id 1 --validate-only
 ```
 
-删除 `--validate-only` 即运行一个肿瘤：
+`--validate-only` 会读取 TOML 文件、检查参数并显示本次运行设置，但不会生长肿瘤或
+写入模拟结果。
+
+运行一个三维肿瘤：
 
 ```bash
 julia +1.12.6 --project=. bin/run_simulation.jl \
   --config config/presets/3d.toml --tumour-id 1
 ```
 
-也可以临时指定输出根目录：
+将同一命令中的配置路径替换为 `config/presets/2d.toml`，即可运行二维预设。
+每个独立肿瘤应使用不同的正整数 `--tumour-id`。
+
+也可以在命令中指定输出根目录：
 
 ```bash
 julia +1.12.6 --project=. bin/run_simulation.jl \
@@ -99,82 +114,44 @@ julia +1.12.6 --project=. bin/run_simulation.jl \
   --output-root results/my_run
 ```
 
-每个独立肿瘤应使用不同的正整数 `--tumour-id`。只有确定要替换该肿瘤的已有输出时才
-添加 `--overwrite`。
+只有需要替换同一肿瘤已有的输出目录时，才添加 `--overwrite`。
 
-## 3. 查找输出文件
+## 配置参数
 
-结果保存在配置中的 `[output].root` 下；如果命令中使用了 `--output-root`，则保存在
-该参数指定的目录下。单个肿瘤采用以下目录结构：
-
-```text
-<输出根目录>/
-└── dimension_3d/
-    └── p_5/
-        └── fmut_0.35/
-            └── tumour_0001/
-```
-
-肿瘤目录可能包含：
-
-| 文件 | 内容 |
-|---|---|
-| `run_metadata.toml` | 运行状态、参数、随机种子和生成的图片名称 |
-| `tumour_summary.csv` | 单行肿瘤汇总 |
-| `tumour_state.jld2` | `save_state=true` 时保存的晶格和谱系状态 |
-| `random_samples.csv.gz` | 随机采样位置和样本统计 |
-| `grid_samples.csv.gz` | 网格采样位置和样本统计 |
-| `margin_samples.csv.gz` | 边缘采样位置和样本统计 |
-| `random_pairs.csv.gz` | 随机样本对的距离和 JI |
-| `grid_pairs.csv.gz` | 网格样本对的距离和 JI |
-| `margin_pairs.csv.gz` | 边缘样本对的距离和 JI |
-| `sampling_summary.csv` | `save_summary=true` 时生成的距离 bin 汇总 |
-| `tumour.pdf`、`tumour.png` | `make_plots=true` 时生成的肿瘤图 |
-
-只有启用的采样方法才会生成对应的 samples 和 pairs 文件。灭绝、频率不合格或运行失败
-的肿瘤只保留元数据与肿瘤汇总，不生成采样文件或图片。批处理输出根目录还包含
-`batch_status.csv`，每个子任务的日志保存在 `logs/` 中。
-
-## 4. 设置参数
-
-不要直接修改项目提供的预设。先复制最接近的配置，再修改副本：
+从最接近的预设创建配置文件，再编辑副本：
 
 ```bash
 cp config/presets/3d.toml config/my_3d.toml
 vim config/my_3d.toml
 ```
 
-在 Vim 中按 `i` 进入编辑模式；修改完成后按 `Esc`，输入 `:wq` 并按
-Enter 保存退出。输入 `:q!` 可不保存退出。
+在 Vim 中按 `i` 进入编辑模式。修改完成后按 `Esc`，输入 `:wq` 并按 Enter
+保存退出；输入 `:q!` 可以不保存退出。
 
-常用 TOML 参数如下：
+常用参数如下：
 
-| 区段 | 参数 | 含义 |
+| 区段 | 参数 | 说明 |
 |---|---|---|
-| `simulation` | `dimension` | 维度，设为 `2` 或 `3` |
+| `simulation` | `dimension` | 空间维度，设为 `2` 或 `3` |
 | `simulation` | `end_population` | 最终存活细胞数 `N` |
 | `simulation` | `push_radius` | 欧氏推动或搜索距离 `p` |
 | `simulation` | `mutant_start_population` | 引入 MT 时的细胞数 `n1` |
 | `simulation` | `mt_fitness` | MT 出生率的加性优势 |
-| `simulation` | `target_fmut` | 目标终点 MT 比例，范围 `0.0` 至 `1.0` |
+| `simulation` | `target_fmut` | 目标终点 MT 比例 |
 | `simulation` | `fmut_tolerance` | `target_fmut` 两侧允许的半宽度 |
-| `simulation` | `master_seed` | 用于可重复独立模拟的主随机种子 |
-| `sampling` | `methods` | `random`、`grid`、`margin` 的任意不重复子集 |
+| `simulation` | `master_seed` | 用于重复独立模拟的主随机种子 |
+| `sampling` | `methods` | `random`、`grid`、`margin` 的不重复子集 |
 | `sampling` | `sample_shape` | 样本尺寸；二维写两个数，三维写三个数 |
 | `sampling` | `random_sample_count` | 随机采样数量 `Q` |
-| `sampling` | `grid_line_counts` | grid 和 margin 使用的空间层级 |
 | `sampling` | `minimum_occupancy` | 接受样本所需的最低细胞占据率 |
-| `sampling` | `max_attempts` | 寻找采样位置的最大尝试次数 |
-| `sampling` | `mutation_filter` | `"none"` 保留全部突变；`[0,1]` 内数值表示样本内频率阈值 |
+| `sampling` | `mutation_filter` | `"none"` 保留全部突变；数值表示突变频率阈值 |
 | `sampling` | `distance_bin_width` | 原始欧氏距离的 bin 宽度 |
-| `output` | `root` | 输出根目录 |
-| `output` | `make_plots` | 是否绘图，设为 `true` 或 `false` |
-| `output` | `overwrite` | 是否允许替换同一肿瘤目录 |
-| `plotting` | `formats` | `"pdf"`、`"png"`、`"svg"` 的任意不重复子集 |
-| `plotting` | `dpi` | 位图输出分辨率 |
+| `output` | `root` | 默认输出根目录 |
+| `output` | `make_plots` | 是否生成肿瘤图 |
+| `plotting` | `formats` | 从 PDF、PNG 和 SVG 中选择输出格式 |
 
-例如，复制 `3d.toml` 后，把 `p=5`、目标 `f_mut=0.35`、`N=300000`、
-`n1=100`、随机采样数设为 300，只需修改副本中已有的对应行：
+例如，以下参数表示三维模拟使用 `N=300000`、`p=5`、`n1=100`、目标
+`f_mut=0.35`，并进行 300 次随机采样：
 
 ```toml
 [simulation]
@@ -193,7 +170,11 @@ mutation_filter = "none"
 root = "results/3d_p5_fmut035"
 ```
 
-复制所得配置中的其他必填参数应继续保留。修改后先检查，再运行：
+复制预设后，其中其他必填参数应继续保留。`target_fmut` 是结果接受条件，并不是
+强制指定的最终值；如果终点 MT 比例超出
+`target_fmut ± fmut_tolerance`，运行状态会记录为 `rejected_fraction`。
+
+验证并运行新配置：
 
 ```bash
 julia +1.12.6 --project=. bin/run_simulation.jl \
@@ -202,11 +183,52 @@ julia +1.12.6 --project=. bin/run_simulation.jl \
   --config config/my_3d.toml --tumour-id 1
 ```
 
-所有参数、合法范围和默认值见 [docs/PARAMETERS.md](docs/PARAMETERS.md)。
+全部参数、合法范围和预设值见 [docs/PARAMETERS.md](docs/PARAMETERS.md)。
 
-## 5. 并行运行多个独立肿瘤
+## 输出文件
 
-新建批处理 TOML。每个 `[[jobs]]` 条目表示一个独立肿瘤：
+结果保存在 `[output].root` 下；如果使用 `--output-root`，则保存在该参数指定的
+目录下。单个肿瘤的目录结构如下：
+
+```text
+<输出根目录>/
+└── dimension_3d/
+    └── p_5/
+        └── fmut_0.35/
+            └── tumour_0001/
+```
+
+| 文件 | 说明 |
+|---|---|
+| `run_metadata.toml` | 运行状态、参数、随机种子、指标定义和图片名称 |
+| `tumour_summary.csv` | 细胞数、MT 比例、迭代次数和状态的单行汇总 |
+| `tumour_state.jld2` | `save_state=true` 时保存的晶格和谱系状态 |
+| `<method>_samples.csv.gz` | 样本编号、中心坐标、占据率、MT 比例、突变编号和采样种子 |
+| `<method>_pairs.csv.gz` | 样本对坐标、原始欧氏距离、Jaccard index、MT 比例和采样种子 |
+| `sampling_summary.csv` | 按距离 bin 汇总的样本对数量和 Jaccard index 统计量 |
+| `tumour.pdf`、`tumour.png`、`tumour.svg` | 按配置格式生成的肿瘤图 |
+
+`<method>` 表示 `random`、`grid` 或 `margin`。只有启用的采样方法才会生成
+对应的 sample 和 pair 文件。真实的零 Jaccard index 保存为 `0.0`；只有突变并集
+为空时才保存为缺失值。
+
+每次运行最终会记录以下一种状态：
+
+| 状态 | 含义 |
+|---|---|
+| `complete` | 达到最终细胞数，且终点 MT 比例位于接受区间内 |
+| `rejected_fraction` | 生长完成，但实际 MT 比例超出接受区间 |
+| `extinct` | 存活细胞数降为零 |
+| `simulation_failed` | 达到设定的模拟限制仍未完成 |
+
+所有状态都会保留 `run_metadata.toml` 和 `tumour_summary.csv`；只有
+`complete` 状态会生成采样文件和图片。完整字段和指标定义见
+[docs/OUTPUT_FORMAT.md](docs/OUTPUT_FORMAT.md)。
+
+## 批量运行
+
+批处理配置用于运行多个独立肿瘤。每个 `[[jobs]]` 条目指定一个配置文件和唯一的
+肿瘤编号：
 
 ```toml
 max_parallel = 4
@@ -220,7 +242,7 @@ config_path = "../my_3d.toml"
 tumour_id = 2
 ```
 
-先检查批处理，再正式运行：
+将文件保存为 `config/batches/my_batch.toml`，然后验证并运行：
 
 ```bash
 julia +1.12.6 --project=. bin/run_batch.jl \
@@ -230,7 +252,10 @@ julia +1.12.6 --project=. bin/run_batch.jl \
   --output-root results/batch --max-parallel 4
 ```
 
-## 6. 测试代码
+批处理程序会写入 `batch_status.csv`，并在 `logs/` 中保存每个子进程的日志。
+程序会记录各肿瘤的最终状态，但不会自动重试。
+
+## 测试
 
 运行全部测试：
 
@@ -238,7 +263,7 @@ julia +1.12.6 --project=. bin/run_batch.jl \
 julia +1.12.6 --project=. -e 'using Pkg; Pkg.test()'
 ```
 
-运行小规模二维和三维端到端测试：
+也可以分别运行小规模二维和三维端到端测试：
 
 ```bash
 julia +1.12.6 --project=. bin/run_simulation.jl \
@@ -248,3 +273,8 @@ julia +1.12.6 --project=. bin/run_simulation.jl \
   --config test/fixtures/config/3d_small.toml --tumour-id 1 \
   --output-root tmp/smoke_3d --overwrite
 ```
+
+## 引用与许可证
+
+引用信息见 [CITATION.cff](CITATION.cff)。本项目使用
+[MIT License](LICENSE)。
