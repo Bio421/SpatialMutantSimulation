@@ -51,14 +51,12 @@ function random_regions(
     end
 
     if length(accepted) < requested
-        recovery = [
-            region for region in tiling_regions(
-                bounding_box,
-                config.sample_shape,
-                dimensions,
-            ) if region_occupancy(state.lattice, region) >= config.minimum_occupancy
-        ]
-        if length(recovery) >= requested
+        recovery, used_attempts = sufficient_recovery_tiling(
+            state.lattice, requested, bounding_box, config.sample_shape,
+            config.minimum_occupancy,
+        )
+        attempts += used_attempts
+        if recovery !== nothing
             shuffle!(rng, recovery)
             accepted = recovery[1:requested]
         end

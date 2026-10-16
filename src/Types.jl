@@ -128,6 +128,8 @@ struct SamplingConfig{D}
         isempty(grid_line_counts) && throw(ArgumentError("grid_line_counts cannot be empty"))
         all(>(0), grid_line_counts) ||
             throw(ArgumentError("grid_line_counts must be positive"))
+        length(unique(grid_line_counts)) == length(grid_line_counts) ||
+            throw(ArgumentError("grid_line_counts must be unique"))
         0.0 <= minimum_occupancy <= 1.0 ||
             throw(ArgumentError("minimum_occupancy must be in [0, 1]"))
         max_attempts > 0 || throw(ArgumentError("max_attempts must be positive"))
@@ -267,6 +269,27 @@ struct PairRecord{D}
     empty_union::Bool
     sample_mut_frac_i::Float64
     sample_mut_frac_j::Float64
+end
+
+"""Failure to obtain the requested number of valid samples without relaxing the sampling rules."""
+struct IncompleteSamplingError <: Exception
+    method::Symbol
+    requested::Int
+    placed::Int
+    reason::String
+end
+
+function Base.showerror(io::IO, error::IncompleteSamplingError)
+    print(
+        io,
+        error.method,
+        " sampling requested ",
+        error.requested,
+        " samples but placed ",
+        error.placed,
+        ": ",
+        error.reason,
+    )
 end
 
 """Result of running one sampling method once on one tumour."""

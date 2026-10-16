@@ -13,6 +13,11 @@ It also records `figure_paths`, `method_execution_count=1`, and
 contain one `*_samples.csv.gz` and one `*_pairs.csv.gz` file for each of
 `random`, `grid`, and `margin`, plus `sampling_summary.csv`.
 
+Sampling must be complete before these outputs can be published. The default
+sampling entry point raises `IncompleteSamplingError` if any requested count
+cannot be reached. `save_results` also rejects incomplete diagnostic sampling
+results before creating or replacing an output directory.
+
 Pair files contain dimension, `p`, target and realized `f_mut`, tumour and
 sample identifiers, method, level, x/y/z coordinates, raw `distance`, weighted
 `ji`, `empty_union`, sample MT fractions, mutation filter, and sampling seed.

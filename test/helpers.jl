@@ -87,7 +87,8 @@ function small_run_config(
         fmut_tolerance=0.5,
         max_events=10_000,
     )
-    shape = D == 2 ? (4, 4) : (3, 3, 2)
+    # The 40-cell fixture must physically support four disjoint samples.
+    shape = D == 2 ? (2, 2) : (2, 2, 2)
     sampling = SamplingConfig{D}(
         [:random, :grid, :margin],
         shape,

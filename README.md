@@ -189,6 +189,22 @@ julia +1.12.6 --project=. bin/run_simulation.jl \
 See [docs/PARAMETERS.md](docs/PARAMETERS.md) for every setting, its accepted
 range, and the preset defaults.
 
+## Exact sample counts
+
+Successful sampling returns the configured number of valid, non-overlapping
+regions at every sampling level, not just the same total across levels. Grid
+and margin sampling retain the existing placement when it is complete. If a
+level is incomplete, the code tries disjoint valid tilings with shifted origins
+and assigns blocks near the original target positions. Random sampling also
+searches shifted tilings when its initial search is incomplete. Neither block
+size nor minimum occupancy is relaxed, and blocks are never duplicated.
+
+If no sufficient placement is found, `sample_tumour` throws
+`IncompleteSamplingError` before constructing samples or pairs. The Julia API
+option `require_complete=false` is for diagnostic inspection of partial
+placements only; `save_results` refuses to publish incomplete outputs. These
+safeguards do not regenerate or change previously published results.
+
 ## Output files
 
 Results are written below `[output].root`, or below the path supplied with

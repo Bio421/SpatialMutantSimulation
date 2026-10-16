@@ -257,11 +257,21 @@ end
 Atomically publish one tumour's files. Extinct, rejected, and failed tumours
 write metadata and tumour summary only; no sampling or JI files are created.
 `run_metadata.toml` is always published last as the completion marker.
+Incomplete diagnostic sampling results are rejected before any files are
+created or an existing output directory is replaced.
 """
 function save_results(
     result::RunResult,
     output::OutputConfig=result.config.output,
 )
+    for sampling in values(result.sampling)
+        if sampling.status !== :complete || length(sampling.samples) != sampling.requested
+            throw(IncompleteSamplingError(
+                sampling.method, sampling.requested, length(sampling.samples),
+                something(sampling.reason, "refusing to publish incomplete sampling"),
+            ))
+        end
+    end
     directory = condition_tumour_dir(result, output)
     if isdir(directory) && !isempty(readdir(directory))
         output.overwrite || throw(ArgumentError(

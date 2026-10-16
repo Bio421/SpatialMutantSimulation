@@ -55,7 +55,7 @@ end
 
 """Return the occupied fraction of `lattice` inside `region`."""
 function region_occupancy(lattice, region::CartesianIndices)
-    return count(!iszero, lattice[region]) / length(region)
+    return count(index -> !iszero(lattice[index]), region) / length(region)
 end
 
 """Return whether `region` meets occupancy and does not overlap any `accepted` region."""
@@ -168,10 +168,13 @@ function sample_regions(
 end
 
 """
-    sample_tumour(state, method, config; rng, seed) -> SamplingResult
+    sample_tumour(state, method, config; rng, seed, require_complete=true) -> SamplingResult
 
-Run one configured sampling method exactly once. Partial placements retain all
-accepted samples and pairs and return `:sampling_incomplete` with a reason.
+Run one configured sampling method. By default every requested level must
+contain exactly its requested sample count, or `IncompleteSamplingError` is
+thrown before sample extraction. A failed placement never becomes an ordinary
+analysis result. `require_complete=false` retains partial placements only for
+explicit diagnostic inspection; `save_results` refuses to publish them.
 """
 function sample_tumour(
     state::TumourState{D},
@@ -179,11 +182,15 @@ function sample_tumour(
     config::SamplingConfig{D};
     rng::AbstractRNG,
     seed::UInt64,
+    require_complete::Bool=true,
 ) where {D}
     validate(config)
     method in config.methods ||
         throw(ArgumentError("sampling method $method is not enabled"))
     placement = sample_regions(state, method, config, rng)
+    if require_complete
+        require_complete_placement(placement, method, config)
+    end
     samples = SampleRecord{D}[]
     for (id, item) in enumerate(placement.regions)
         push!(
@@ -209,4 +216,26 @@ function sample_tumour(
         seed,
         placement.reason,
     )
+end
+
+"""Check the overall and per-level sample counts before extracting any mutations."""
+function require_complete_placement(placement, method::Symbol, config::SamplingConfig{D}) where {D}
+    if !placement.complete || length(placement.regions) != placement.requested
+        throw(IncompleteSamplingError(
+            method,
+            placement.requested,
+            length(placement.regions),
+            something(placement.reason, "requested count was not reached"),
+        ))
+    end
+    levels = method === :random ? [0] : config.grid_line_counts
+    for level in levels
+        expected = method === :random ? config.random_sample_count :
+                   grid_sample_count(Val(D), level)
+        actual = count(item -> item.level == level, placement.regions)
+        actual == expected || throw(IncompleteSamplingError(
+            method, expected, actual, "requested count was not reached at level $level",
+        ))
+    end
+    return nothing
 end

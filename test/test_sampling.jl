@@ -66,7 +66,7 @@ end
     @test all(sample -> Tuple(map(length, sample.indices.indices)) == (5, 5, 4), result3.samples)
 end
 
-@testset "sampling incomplete is retained" begin
+@testset "incomplete sampling is explicit and diagnostic only" begin
     state = filled_state(Val(2), (10, 10))
     config = SamplingConfig{2}(
         [:random],
@@ -78,12 +78,16 @@ end
         nothing,
         5.0,
     )
+    @test_throws IncompleteSamplingError sample_tumour(
+        state, :random, config; rng=MersenneTwister(1), seed=UInt64(1),
+    )
     result = sample_tumour(
         state,
         :random,
         config;
         rng=MersenneTwister(1),
         seed=UInt64(1),
+        require_complete=false,
     )
     @test result.status == :sampling_incomplete
     @test length(result.samples) == 1

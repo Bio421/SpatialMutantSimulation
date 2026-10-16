@@ -90,10 +90,8 @@ function margin_regions(
     fallbacks = tiling_regions(bounding_box, config.sample_shape, dimensions)
     output = NamedTuple{(:level, :indices)}[]
     attempts = 0
-    missing_count = 0
 
     for level in config.grid_line_counts
-        accepted = CartesianIndices{D}[]
         level_requested = grid_sample_count(Val(D), level)
         angular_offset = 2π * rand(rng)
         targets = margin_targets(
@@ -103,27 +101,17 @@ function margin_regions(
             level_requested,
             angular_offset,
         )
-        for target in targets
-            region, used_attempts = place_near_target(
-                state.lattice,
-                target,
-                config.sample_shape,
-                dimensions,
-                accepted,
-                config.minimum_occupancy,
-                fallbacks,
-            )
-            attempts += used_attempts
-            if region === nothing
-                missing_count += 1
-                continue
-            end
-            push!(accepted, region)
+        accepted, used_attempts = place_complete_level(
+            state.lattice, targets, bounding_box, config, fallbacks,
+        )
+        attempts += used_attempts
+        for region in accepted
             push!(output, (level=level, indices=region))
         end
     end
     complete = length(output) == requested
-    reason = complete ? nothing : "margin placement missed $missing_count requested regions"
+    reason = complete ? nothing :
+             "margin placement missed $(requested - length(output)) requested regions after recovery"
     return (
         regions=output,
         attempts=attempts,
